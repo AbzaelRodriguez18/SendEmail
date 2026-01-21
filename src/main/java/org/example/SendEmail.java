@@ -9,17 +9,16 @@ import javax.mail.internet.MimeBodyPart;
 import javax.mail.internet.MimeMessage;
 import javax.mail.internet.MimeMultipart;
 import java.util.Properties;
-
+import java.io.File; // Importación necesaria para verificar el archivo
 
 public class SendEmail {
 
     public void mandarCorreo() {
         // El correo gmail de envío
         String correoEnvia = "rodriguezabzael2@gmail.com";
+
         String claveCorreo = "";
 
-
-        // La configuración para enviar correo
         Properties properties = new Properties();
         properties.put("mail.smtp.host", "smtp.gmail.com");
         properties.put("mail.smtp.starttls.enable", "true");
@@ -30,48 +29,60 @@ public class SendEmail {
         properties.put("mail.user", correoEnvia);
         properties.put("mail.password", claveCorreo);
 
-        // Obtener la sesion
         Session session = Session.getInstance(properties, null);
 
         try {
-            // Crear el cuerpo del mensaje
             MimeMessage mimeMessage = new MimeMessage(session);
-
-            // Agregar quien envía el correo
             mimeMessage.setFrom(new InternetAddress(correoEnvia));
 
-            // Los destinatarios
             InternetAddress[] internetAddresses = {
-                    new InternetAddress("rodriguezabzael2@gmail.com")};
+                    new InternetAddress("rodriguezabzael2@gmail.com") // Puedes cambiar el destinatario aquí
+            };
+            mimeMessage.setRecipients(Message.RecipientType.TO, internetAddresses);
+            mimeMessage.setSubject("¡Bienvenido a nuestra App! 🚀");
 
-            // Agregar los destinatarios al mensaje
-            mimeMessage.setRecipients(Message.RecipientType.TO,
-                    internetAddresses);
+            //El texto en html
+            MimeBodyPart htmlPart = new MimeBodyPart();
+            String htmlContent = "<h1>¡Bienvenido, Cliente!</h1>"
+                    + "<p>Estamos encantados de que te hayas registrado en nuestra aplicación.</p>"
+                    + "<p>Esperamos que disfrutes de nuestros servicios.</p>"
+                    + "<br><p><i>Atentamente, el equipo de desarrollo.</i></p>";
 
-            // Agregar el asunto al correo
-            mimeMessage.setSubject("Asunto Prueba Java");
+            // Especificamos que el contenido es text/html y la codificación utf-8
+            htmlPart.setContent(htmlContent, "text/html; charset=utf-8");
 
-            // Creo la parte del mensaje
-            MimeBodyPart mimeBodyPart = new MimeBodyPart();
-            mimeBodyPart.setText("Esto es una prueba de java desde intelIJ.");
+            MimeBodyPart imagePart = new MimeBodyPart();
 
-            // Crear el multipart para agregar la parte del mensaje anterior
+            // Usamos este formato para que Java busque directamente la ruta del archivo del usuario que este probando el codigo
+            String rutaImagen = System.getProperty("user.home") + "/Desktop/puesta-de-sol-en-edificios-de-oficinas-en-austin-texas.webp";
+
+            File file = new File(rutaImagen);
+            if(file.exists()) {
+                imagePart.attachFile(file);
+            } else {
+                System.out.println("ADVERTENCIA: No se encontró la imagen en la ruta: " + rutaImagen);
+                // Si no existe, al menos enviamos un texto alternativo en esa parte
+                imagePart.setText("Imagen no encontrada.");
+            }
+
+            // 5. JUNTAR AMBAS PARTES EN EL MULTIPART
             Multipart multipart = new MimeMultipart();
-            multipart.addBodyPart(mimeBodyPart);
+            multipart.addBodyPart(htmlPart);  // Añadimos el HTML
+            multipart.addBodyPart(imagePart); // Añadimos la imagen
 
-            // Agregar el multipart al cuerpo del mensaje
+            // Asignamos el multipart al cuerpo del mensaje final
             mimeMessage.setContent(multipart);
 
-            // Enviar el mensaje
             Transport transport = session.getTransport("smtp");
             transport.connect(correoEnvia, claveCorreo);
             transport.sendMessage(mimeMessage, mimeMessage.getAllRecipients());
             transport.close();
 
+            System.out.println("Correo enviado exitosamente a " + internetAddresses[0]);
+
         } catch (Exception ex) {
             ex.printStackTrace();
         }
-        System.out.println("Acabo de enviar un correo desde " + correoEnvia);
     }
 
     public static void main(String[] args) {
